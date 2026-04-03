@@ -1,0 +1,65 @@
+# Team Claude Skills
+
+Shared Claude Code custom slash commands for the team.
+
+## Available Skills
+
+| Command | Description |
+|---|---|
+| `/ns-py-project-setup` | Scaffolds a production-ready FastAPI Python project with full layered architecture, auth middleware, logging, Alembic, Docker, pre-commit hooks, and more |
+
+## Setup (one-time per machine)
+
+### Option A — Symlink (recommended, auto-updates on git pull)
+
+```bash
+# 1. Clone the repo
+git clone https://github.com/nisarg-soni-ss/team-claude-skills.git ~/team-claude-skills
+
+# 2. Symlink each skill into your personal Claude commands folder
+mkdir -p ~/.claude/commands
+ln -s ~/team-claude-skills/.claude/commands/ns-py-project-setup.md \
+      ~/.claude/commands/ns-py-project-setup.md
+```
+
+To get future skill updates:
+```bash
+cd ~/team-claude-skills && git pull
+```
+Symlinks mean you get updates automatically — no re-linking needed.
+
+### Option B — Direct copy (simpler, but manual updates)
+
+```bash
+git clone https://github.com/nisarg-soni-ss/team-claude-skills.git ~/team-claude-skills
+mkdir -p ~/.claude/commands
+cp ~/team-claude-skills/.claude/commands/ns-py-project-setup.md ~/.claude/commands/
+```
+
+Re-run the `cp` command whenever a skill is updated.
+
+## Using a skill
+
+1. Open any project in Claude Code
+2. Type `/ns-py-project-setup` (or just `/ns` and hit Tab to autocomplete)
+3. Claude will ask for your project name and preferences, then scaffold the entire project
+
+You can also pass arguments directly:
+```
+/ns-py-project-setup my-api MyAPI "My awesome API"
+```
+
+## Adding new skills
+
+1. Create your skill file under `.claude/commands/<skill-name>.md`
+2. Commit and push
+3. Team members get it on next `git pull`
+
+## Structure
+
+```
+team-claude-skills/
+└── .claude/
+    └── commands/
+        └── ns-py-project-setup.md   # FastAPI project scaffolder
+```
