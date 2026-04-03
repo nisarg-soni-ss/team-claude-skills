@@ -16,10 +16,10 @@ Shared Claude Code custom slash commands for the team.
 # 1. Clone the repo
 git clone https://github.com/nisarg-soni-ss/team-claude-skills.git ~/team-claude-skills
 
-# 2. Symlink each skill into your personal Claude commands folder
-mkdir -p ~/.claude/commands
-ln -s ~/team-claude-skills/.claude/commands/ns-py-project-setup.md \
-      ~/.claude/commands/ns-py-project-setup.md
+# 2. Symlink each skill into your personal Claude skills folder
+mkdir -p ~/.claude/skills/ns-py-project-setup
+ln -s ~/team-claude-skills/.claude/skills/ns-py-project-setup/SKILL.md \
+      ~/.claude/skills/ns-py-project-setup/SKILL.md
 ```
 
 To get future skill updates:
@@ -32,8 +32,9 @@ Symlinks mean you get updates automatically — no re-linking needed.
 
 ```bash
 git clone https://github.com/nisarg-soni-ss/team-claude-skills.git ~/team-claude-skills
-mkdir -p ~/.claude/commands
-cp ~/team-claude-skills/.claude/commands/ns-py-project-setup.md ~/.claude/commands/
+mkdir -p ~/.claude/skills/ns-py-project-setup
+cp ~/team-claude-skills/.claude/skills/ns-py-project-setup/SKILL.md \
+   ~/.claude/skills/ns-py-project-setup/SKILL.md
 ```
 
 Re-run the `cp` command whenever a skill is updated.
@@ -51,7 +52,7 @@ You can also pass arguments directly:
 
 ## Adding new skills
 
-1. Create your skill file under `.claude/commands/<skill-name>.md`
+1. Create a folder under `.claude/skills/<skill-name>/` with a `SKILL.md` inside
 2. Commit and push
 3. Team members get it on next `git pull`
 
@@ -60,6 +61,7 @@ You can also pass arguments directly:
 ```
 team-claude-skills/
 └── .claude/
-    └── commands/
-        └── ns-py-project-setup.md   # FastAPI project scaffolder
+    └── skills/
+        └── ns-py-project-setup/
+            └── SKILL.md   # FastAPI project scaffolder
 ```
