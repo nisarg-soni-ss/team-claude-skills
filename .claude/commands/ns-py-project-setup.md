@@ -18,7 +18,7 @@ Scaffolds a complete FastAPI project with:
 - Response message constants pattern (classes with string constants)
 - Route constants pattern (centralized route strings)
 - Enum constants
-- Alembic setup with `users` and `enterprise` starter tables
+- Alembic setup with `users` and `enterprise` starter tables (each model defines its own columns + `to_dict`/`update` — no shared base columns)
 - Health check endpoint (`/_healthz`)
 - One complete example API flow: controller → service → db_service → schema
 - FastAPI app class with startup/shutdown events
@@ -360,10 +360,10 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from {PKG}.db.models.base_model import BaseModel
+from {PKG}.db.models.base_model import Base
 from {PKG}.settings import settings
 
-# Import all models so Alembic can detect them
+# Import all models so Alembic can detect them for autogenerate
 from {PKG}.db.models.user.user_model import Users  # noqa: F401
 from {PKG}.db.models.enterprise.enterprise_model import Enterprise  # noqa: F401
 
@@ -373,7 +373,7 @@ config.set_main_option("sqlalchemy.url", settings.DATABASE_URL_SYNC)
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = BaseModel.metadata
+target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
@@ -758,49 +758,19 @@ async def get_redis() -> RedisType:
 
 ```python
 # Copyright (c) {YEAR} {AUTHOR}
-"""Base SQLAlchemy declarative model with common columns."""
+"""SQLAlchemy declarative base. All ORM models inherit directly from Base."""
 
-from datetime import UTC, datetime
-from typing import Any
-from uuid import uuid4
-
-from sqlalchemy import Column, DateTime, Integer
-from sqlalchemy.dialects.postgresql import UUID as PGUUID
-from sqlalchemy.ext.declarative import declared_attr
 from sqlalchemy.orm import DeclarativeBase
 
 
-class BaseModel(DeclarativeBase):
-    """Base for all ORM models. Provides id, uuid, created_at, updated_at."""
+class Base(DeclarativeBase):
+    """Bare declarative base for all ORM models.
 
-    @declared_attr.directive
-    def __tablename__(cls) -> str:
-        return cls.__name__.lower()
-
-    id = Column(Integer, primary_key=True, index=True)
-    uuid = Column(PGUUID(as_uuid=True), default=uuid4, unique=True, nullable=False)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
-    )
-    updated_at = Column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
-        onupdate=lambda: datetime.now(UTC),
-        nullable=False,
-    )
-
-    def to_dict(self) -> dict[str, Any]:
-        from sqlalchemy import inspect
-        result: dict[str, Any] = {}
-        for column in inspect(self.__class__).columns:
-            result[column.name] = getattr(self, column.name)
-        return result
-
-    def update(self, **kwargs: Any) -> None:
-        for key, value in kwargs.items():
-            if hasattr(self, key):
-                setattr(self, key, value)
-        self.updated_at = datetime.now(UTC)
+    Each model defines its own columns (id, uuid, timestamps, etc.)
+    and its own to_dict() / update() methods.
+    No shared columns or helpers are imposed here.
+    """
+    pass
 ```
 
 ---
@@ -811,21 +781,50 @@ class BaseModel(DeclarativeBase):
 # Copyright (c) {YEAR} {AUTHOR}
 """Enterprise model."""
 
-from typing import ClassVar
+from datetime import UTC, datetime
+from typing import Any, ClassVar
+from uuid import uuid4
 
-from sqlalchemy import Column, String
+from sqlalchemy import Column, DateTime, Integer, String
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import relationship
 
-from {PKG}.db.models.base_model import BaseModel
+from {PKG}.db.models.base_model import Base
 
 
-class Enterprise(BaseModel):
+class Enterprise(Base):
     __tablename__: ClassVar[str] = "enterprise"
+
+    id = Column(Integer, primary_key=True, index=True)
+    uuid = Column(PGUUID(as_uuid=True), default=uuid4, unique=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+        nullable=False,
+    )
 
     name = Column(String(255), nullable=False, unique=True)
     status = Column(String(20), nullable=False, default="ACTIVE")
 
     users = relationship("Users", back_populates="enterprise", lazy="selectin")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "uuid": str(self.uuid),
+            "name": self.name,
+            "status": self.status,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+        }
+
+    def update(self, **kwargs: Any) -> None:
+        for key, value in kwargs.items():
+            if hasattr(self, key):
+                setattr(self, key, value)
+        self.updated_at = datetime.now(UTC)
 ```
 
 ---
@@ -836,16 +835,29 @@ class Enterprise(BaseModel):
 # Copyright (c) {YEAR} {AUTHOR}
 """Users model."""
 
-from typing import ClassVar
+from datetime import UTC, datetime
+from typing import Any, ClassVar
+from uuid import uuid4
 
-from sqlalchemy import Boolean, Column, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import relationship
 
-from {PKG}.db.models.base_model import BaseModel
+from {PKG}.db.models.base_model import Base
 
 
-class Users(BaseModel):
+class Users(Base):
     __tablename__: ClassVar[str] = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    uuid = Column(PGUUID(as_uuid=True), default=uuid4, unique=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+        nullable=False,
+    )
 
     email = Column(String(100), unique=True, index=True, nullable=False)
     first_name = Column(String(50), nullable=True)
@@ -861,6 +873,25 @@ class Users(BaseModel):
     @property
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "uuid": str(self.uuid),
+            "email": self.email,
+            "first_name": self.first_name,
+            "last_name": self.last_name,
+            "status": self.status,
+            "enterprise_id": self.enterprise_id,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+        }
+
+    def update(self, **kwargs: Any) -> None:
+        for key, value in kwargs.items():
+            if hasattr(self, key):
+                setattr(self, key, value)
+        self.updated_at = datetime.now(UTC)
 ```
 
 ---
@@ -868,10 +899,11 @@ class Users(BaseModel):
 #### `{PKG}/db/models/__init__.py`
 
 ```python
+from {PKG}.db.models.base_model import Base
 from {PKG}.db.models.enterprise.enterprise_model import Enterprise
 from {PKG}.db.models.user.user_model import Users
 
-__all__ = ["Enterprise", "Users"]
+__all__ = ["Base", "Enterprise", "Users"]
 ```
 
 ---
